@@ -1,0 +1,163 @@
+@model CreateWorkspaceViewModel
+@{
+    ViewData["Title"] = "Create Workspace";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-10 mx-auto">
+            <div class="card shadow">
+                <div class="card-header bg-white border-bottom">
+                    <h4 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Create New Workspace</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Create" method="post" enctype="multipart/form-data">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                        
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label asp-for="Name" class="form-label"></label>
+                                <input asp-for="Name" class="form-control" placeholder="e.g., Downtown Co-Working Space" />
+                                <span asp-validation-for="Name" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Capacity" class="form-label"></label>
+                                <input asp-for="Capacity" type="number" class="form-control" min="1" />
+                                <span asp-validation-for="Capacity" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="border-top pt-4 mt-4">
+                            <h5 class="mb-3"><i class="bi bi-tag me-2"></i>Pricing</h5>
+                            
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label asp-for="PricePerHour" class="form-label"></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input asp-for="PricePerHour" type="number" step="0.01" min="0.01" class="form-control" placeholder="e.g., 25.00" />
+                                    </div>
+                                    <span asp-validation-for="PricePerHour" class="text-danger small"></span>
+                                </div>
+                                
+                                <div class="col-md-4 mb-3">
+                                    <label asp-for="PricePerDay" class="form-label"></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input asp-for="PricePerDay" type="number" step="0.01" min="0" class="form-control" placeholder="Optional" />
+                                    </div>
+                                    <small class="form-text text-muted">Leave empty to auto-calculate</small>
+                                </div>
+                                
+                                <div class="col-md-4 mb-3">
+                                    <label asp-for="PricePerMonth" class="form-label"></label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input asp-for="PricePerMonth" type="number" step="0.01" min="0" class="form-control" placeholder="Optional" />
+                                    </div>
+                                    <small class="form-text text-muted">Leave empty to auto-calculate</small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mt-4">
+                            <label asp-for="Description" class="form-label"></label>
+                            <textarea asp-for="Description" class="form-control" rows="4" placeholder="Describe your workspace..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label asp-for="Address" class="form-label"></label>
+                                <input asp-for="Address" class="form-control" placeholder="Street address" />
+                                <span asp-validation-for="Address" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="City" class="form-label"></label>
+                                <input asp-for="City" class="form-control" placeholder="City name" />
+                                <span asp-validation-for="City" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="ListingTypeId" class="form-label"></label>
+                                <select asp-for="ListingTypeId" class="form-select">
+                                    <option value="">Select Type</option>
+                                    @foreach (var type in Model.ListingTypes)
+                                    {
+                                        <option value="@type.Id">@type.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="WorkspaceCategoryId" class="form-label"></label>
+                                <select asp-for="WorkspaceCategoryId" class="form-select">
+                                    <option value="">Select Category</option>
+                                    @foreach (var cat in Model.Categories)
+                                    {
+                                        <option value="@cat.Id">@cat.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="PlanTypeId" class="form-label"></label>
+                                <select asp-for="PlanTypeId" class="form-select">
+                                    <option value="">Select Plan</option>
+                                    @foreach (var plan in Model.PlanTypes)
+                                    {
+                                        <option value="@plan.Id">@plan.Name</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Workspace Image</label>
+                            <input type="file" name="imageFile" class="form-control" accept="image/*" id="imageUpload" />
+                            <small class="form-text text-muted">Upload a high-quality image of your workspace (optional)</small>
+                            <div id="imagePreview" class="mt-2" style="display: none;">
+                                <img id="preview" src="" alt="Preview" class="img-thumbnail" style="max-height: 200px;" />
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label asp-for="PrimaryImageUrl" class="form-label">Or Image URL</label>
+                            <input asp-for="PrimaryImageUrl" class="form-control" placeholder="https://example.com/image.jpg" />
+                            <span asp-validation-for="PrimaryImageUrl" class="text-danger small"></span>
+                            <small class="form-text text-muted">Alternatively, provide an image URL</small>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-accent btn-lg">
+                                <i class="bi bi-check-circle me-2"></i>Create Workspace
+                            </button>
+                            <a asp-controller="Owner" asp-action="Dashboard" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Image preview
+        document.getElementById('imageUpload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('preview').src = e.target.result;
+                    document.getElementById('imagePreview').style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+    </script>
+}
+

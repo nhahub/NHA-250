@@ -1,0 +1,87 @@
+@model BookingListViewModel
+@{
+    ViewData["Title"] = "My Bookings";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-calendar-check me-2"></i>My Bookings</h2>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm @(string.IsNullOrEmpty(Model.StatusFilter) ? "active" : "")">All</a>
+            <a asp-action="Index" asp-route-statusFilter="Pending" class="btn btn-outline-warning btn-sm @(Model.StatusFilter == "Pending" ? "active" : "")">Pending</a>
+            <a asp-action="Index" asp-route-statusFilter="Confirmed" class="btn btn-outline-success btn-sm @(Model.StatusFilter == "Confirmed" ? "active" : "")">Confirmed</a>
+            <a asp-action="Index" asp-route-statusFilter="Completed" class="btn btn-outline-info btn-sm @(Model.StatusFilter == "Completed" ? "active" : "")">Completed</a>
+            <a asp-action="Index" asp-route-statusFilter="Cancelled" class="btn btn-outline-danger btn-sm @(Model.StatusFilter == "Cancelled" ? "active" : "")">Cancelled</a>
+        </div>
+    </div>
+    
+    @if (Model.Bookings.Any())
+    {
+        <div class="row g-4">
+            @foreach (var booking in Model.Bookings)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100 shadow-sm">
+                        @if (!string.IsNullOrEmpty(booking.WorkspaceImage))
+                        {
+                            <img src="@booking.WorkspaceImage" class="card-img-top" alt="@booking.WorkspaceName" style="height: 180px; object-fit: cover;">
+                        }
+                        <div class="card-body">
+                            <h5 class="card-title">@booking.WorkspaceName</h5>
+                            <p class="text-muted small mb-2">
+                                <i class="bi bi-geo-alt"></i> @booking.WorkspaceCity
+                            </p>
+                            
+                            <div class="mb-2">
+                                <strong>When:</strong><br />
+                                <i class="bi bi-calendar3"></i> @booking.StartTime.ToString("MMM dd, yyyy")<br />
+                                <i class="bi bi-clock"></i> @booking.StartTime.ToString("hh:mm tt") - @booking.EndTime.ToString("hh:mm tt")
+                            </div>
+                            
+                            <div class="mb-2">
+                                <strong>Duration:</strong> @booking.TotalHours hours<br />
+                                <strong>People:</strong> @booking.NumberOfPeople
+                            </div>
+                            
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <strong class="text-accent h5 mb-0">$@booking.TotalPrice.ToString("F2")</strong>
+                                <span class="badge bg-@(booking.Status == "Confirmed" ? "success" : booking.Status == "Pending" ? "warning" : booking.Status == "Completed" ? "info" : "danger")">
+                                    @booking.Status
+                                </span>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <a asp-controller="Workspaces" asp-action="Details" asp-route-id="@booking.WorkspaceId" class="btn btn-outline-primary btn-sm">
+                                    View Workspace
+                                </a>
+                                @if (booking.CanCancel)
+                                {
+                                    <form asp-action="Cancel" asp-route-id="@booking.BookingId" method="post" onsubmit="return confirm('Cancel this booking?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                                            <i class="bi bi-x-circle"></i> Cancel Booking
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                        <div class="card-footer bg-white border-top-0">
+                            <small class="text-muted">
+                                Booked: @booking.CreatedAt.ToString("MMM dd, yyyy")
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle me-2"></i>
+            You don't have any bookings yet.
+            <a asp-controller="Workspaces" asp-action="Index" class="alert-link">Browse workspaces</a> to make your first booking!
+        </div>
+    }
+</div>
+

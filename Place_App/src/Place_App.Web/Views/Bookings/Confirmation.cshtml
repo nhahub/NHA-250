@@ -1,0 +1,93 @@
+@model BookingConfirmationViewModel
+@{
+    ViewData["Title"] = "Booking Confirmation";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white text-center">
+                    <h4 class="mb-0"><i class="bi bi-check-circle-fill me-2"></i>Booking Confirmed!</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <p class="lead">Thank you for your booking. A confirmation has been sent to your email.</p>
+                        <p><strong>Booking Reference:</strong> <span class="fw-bold text-accent">@Model.BookingReference</span></p>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5 class="mb-3">Workspace Details</h5>
+                            @if (!string.IsNullOrEmpty(Model.WorkspaceImage))
+                            {
+                                <img src="@Model.WorkspaceImage" class="img-fluid rounded mb-3" alt="@Model.WorkspaceName">
+                            }
+                            <h6>@Model.WorkspaceName</h6>
+                            <p class="text-muted mb-1">
+                                <i class="bi bi-geo-alt"></i> @Model.WorkspaceAddress, @Model.WorkspaceCity
+                            </p>
+                            <p class="text-muted">
+                                <i class="bi bi-person"></i> Owner: @Model.OwnerName (@Model.OwnerEmail)
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="mb-3">Booking Summary</h5>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span>Start Time</span>
+                                    <strong>@Model.StartTime.ToString("MMM dd, yyyy hh:mm tt")</strong>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span>End Time</span>
+                                    <strong>@Model.EndTime.ToString("MMM dd, yyyy hh:mm tt")</strong>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span>Duration</span>
+                                    <strong>@Model.TotalHours hours</strong>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span>Guests</span>
+                                    <strong>@Model.NumberOfPeople</strong>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span>Status</span>
+                                    <span class="badge bg-success">@Model.Status</span>
+                                </li>
+                            </ul>
+                            
+                            <h5 class="mt-4 mb-3">Payment Details</h5>
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span>Payment Status</span>
+                                    <span class="badge bg-success">@Model.PaymentStatus</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between">
+                                    <span>Payment Method</span>
+                                    <strong>@Model.PaymentMethod</strong>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between bg-light">
+                                    <span class="fw-bold">Total Paid</span>
+                                    <strong class="text-accent h5">$@Model.TotalPrice.ToString("F2")</strong>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 mt-4">
+                        <a asp-controller="Bookings" asp-action="Index" class="btn btn-accent">
+                            <i class="bi bi-calendar-check me-2"></i>View My Bookings
+                        </a>
+                        <a asp-controller="Workspaces" asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-search me-2"></i>Browse More Workspaces
+                        </a>
+                    </div>
+                </div>
+                <div class="card-footer text-center text-muted small">
+                    Booked on @Model.BookedAt.ToString("MMM dd, yyyy")
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+

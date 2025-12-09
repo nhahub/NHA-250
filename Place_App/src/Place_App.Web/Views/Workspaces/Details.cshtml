@@ -1,0 +1,359 @@
+@model WorkspaceDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+            <li class="breadcrumb-item"><a asp-action="Index">Workspaces</a></li>
+            <li class="breadcrumb-item active">@Model.Name</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Images -->
+            @if (!string.IsNullOrEmpty(Model.PrimaryImageUrl)) {
+                <img src="@Model.PrimaryImageUrl" class="img-fluid rounded-lg mb-4" alt="@Model.Name">
+            }
+
+            <!-- Title and Rating with Favorite -->
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div>
+                    <h1 class="mb-2">@Model.Name</h1>
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-geo-alt"></i> @Model.Address, @Model.City
+                    </p>
+                </div>
+                <div class="text-end">
+                    @if (Model.AvgRating.HasValue) {
+                        <div class="rating-stars h3 mb-0">
+                            <i class="bi bi-star-fill"></i>
+                            @Model.AvgRating.Value.ToString("0.0")
+                        </div>
+                        <small class="text-muted">(@Model.ReviewCount reviews)</small>
+                    }
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">About</h5>
+                    <p class="card-text">@(Model.Description ?? "No description available.")</p>
+
+                    <div class="row mt-3">
+                        <div class="col-md-4">
+                            <strong>Capacity:</strong> @Model.Capacity people
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Type:</strong> @(Model.ListingTypeName ?? "N/A")
+                        </div>
+                        <div class="col-md-4">
+                            <strong>Category:</strong> @(Model.CategoryName ?? "N/A")
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Amenities -->
+            @if (Model.Amenities.Any()) {
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5 class="card-title">Amenities</h5>
+                        <div class="row">
+                            @foreach (var amenity in Model.Amenities) {
+                                <div class="col-md-6 mb-2">
+                                    <i class="bi bi-check-circle text-accent"></i> @amenity.Name
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Reviews Section -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Reviews (@Model.ReviewCount)</h5>
+
+                    @if (Model.Reviews.Any()) {
+                        @foreach (var review in Model.Reviews) {
+                            <div class="border-bottom pb-3 mb-3">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <strong>@review.UserName</strong>
+                                    <div>
+                                        <small class="text-muted">@review.ReviewDate.ToString("MMM dd, yyyy")</small>
+                                        @if (review.CanDelete) {
+                                            <form asp-controller="Reviews" asp-action="Delete"
+                                                  asp-route-id="@review.ReviewId"
+                                                  asp-route-workspaceId="@Model.WorkspaceId" method="post"
+                                                  class="d-inline ms-2"
+                                                  onsubmit="return confirm('Delete this review?');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-link btn-sm text-danger p-0">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="rating-stars mb-2">
+                                    @for (var i = 1; i <= 5; i++) {
+                                        <i class="bi @(i <= review.Rating ? "bi-star-fill" : "bi-star")"></i>
+                                    }
+                                </div>
+                                <p class="mb-0">@review.Comment</p>
+                            </div>
+                        }
+                    }
+                    else {
+                        <p class="text-muted">No reviews yet. Be the first to review!</p>
+                    }
+
+                    <!-- Review Form -->
+                    @if (User.Identity?.IsAuthenticated == true && !Model.CanEdit) {
+                        <hr/>
+                        <h6 class="mt-3">Write a Review</h6>
+                        <form asp-controller="Reviews" asp-action="Create" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="WorkspaceId" value="@Model.WorkspaceId"/>
+
+                            <div class="mb-3">
+                                <label class="form-label">Rating</label>
+                                <div class="rating-input">
+                                    @for (var i = 1; i <= 5; i++) {
+                                        var starId = $"star{i}";
+                                        <input type="radio" id="@starId" name="Rating" value="@i" required/>
+                                        <label for="@starId"><i class="bi bi-star-fill"></i></label>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Comment</label>
+                                <textarea name="Comment" class="form-control" rows="3"
+                                          placeholder="Share your experience..."></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-accent">
+                                <i class="bi bi-send"></i> Submit Review
+                            </button>
+                        </form>
+                    }
+                    else if (!User.Identity?.IsAuthenticated == true) {
+                        <div class="alert alert-info mt-3">
+                            <a asp-controller="Account" asp-action="Login">Login</a> to write a review
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Booking Sidebar -->
+        <div class="col-lg-4">
+            @if (Model.CanEdit) {
+                <div class="card mb-3 shadow-sm">
+                    <div class="card-body">
+                        <h6 class="card-title"><i class="bi bi-gear"></i> Manage Workspace</h6>
+                        <div class="d-grid gap-2">
+                            <a asp-action="Edit" asp-route-id="@Model.WorkspaceId" class="btn btn-outline-primary">
+                                <i class="bi bi-pencil-square"></i> Edit
+                            </a>
+                            <form asp-action="Delete" asp-route-id="@Model.WorkspaceId" method="post"
+                                  onsubmit="return confirm('Delete this workspace? This action cannot be undone.');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger w-100">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                            </form>
+                            @if (Model.Status == "Inactive") {
+                                <form asp-action="Activate" method="post" class="w-100">
+                                    <input type="hidden" name="id" value="@Model.WorkspaceId"/>
+                                    <button type="submit"
+                                            class="btn btn-outline-success w-100 d-flex align-items-center justify-content-center">
+                                        <i class="bi bi-power me-1"></i> Activate
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+
+
+            <div class="card sticky-top shadow-sm" style="top: 20px;">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="card-title mb-0">Book Now</h5>
+                        @if (User.Identity?.IsAuthenticated == true && !Model.CanEdit) {
+                            <button class="btn btn-link p-0 favorite-btn @(Model.IsFavorite ? "active" : "")"
+                                    data-workspace-id="@Model.WorkspaceId">
+                                <i class="bi @(Model.IsFavorite ? "bi-heart-fill" : "bi-heart")"
+                                   style="font-size: 1.5rem; color: var(--accent);"></i>
+                            </button>
+                        }
+                    </div>
+
+                    <!-- PRICING DISPLAY -->
+                    <div class="alert alert-info mb-3">
+                        <h6 class="mb-2"><i class="bi bi-tag me-2"></i>Pricing</h6>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Per Hour:</span>
+                            <strong class="text-accent">$@Model.PricePerHour.ToString("F2")</strong>
+                        </div>
+                        @if (Model.PricePerDay.HasValue && Model.PricePerDay > 0) {
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Per Day:</span>
+                                <strong class="text-accent">$@Model.PricePerDay.Value.ToString("F2")</strong>
+                            </div>
+                        }
+                        @if (Model.PricePerMonth.HasValue && Model.PricePerMonth > 0) {
+                            <div class="d-flex justify-content-between">
+                                <span>Per Month:</span>
+                                <strong class="text-accent">$@Model.PricePerMonth.Value.ToString("F2")</strong>
+                            </div>
+                        }
+                    </div>
+
+                    @if (Model.ServiceOffers.Any()) {
+                        @foreach (var offer in Model.ServiceOffers) {
+                            <div class="mb-3">
+                                <h6 class="text-accent">@offer.OfferName</h6>
+                                @foreach (var price in offer.Prices) {
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>@price.PriceType</span>
+                                        <strong>$@price.Amount.ToString("F2")</strong>
+                                    </div>
+                                }
+                            </div>
+                        }
+
+                        @if (User.Identity?.IsAuthenticated == true && !Model.CanEdit) {
+                            <a asp-controller="Bookings" asp-action="Create" asp-route-workspaceId="@Model.WorkspaceId"
+                               class="btn btn-accent w-100">
+                                <i class="bi bi-calendar-check me-2"></i>Book Now
+                            </a>
+                        }
+                        else if (!User.Identity?.IsAuthenticated == true) {
+                            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path"
+                               class="btn btn-accent w-100">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>Login to Book
+                            </a>
+                        }
+                    }
+                    else {
+                        <!-- NO SERVICE OFFERS - SHOW SIMPLE BOOK NOW BUTTON -->
+                        @if (User.Identity?.IsAuthenticated == true && !Model.CanEdit) {
+                            <a asp-controller="Bookings" asp-action="Create" asp-route-workspaceId="@Model.WorkspaceId"
+                               class="btn btn-accent w-100 btn-lg">
+                                <i class="bi bi-calendar-check me-2"></i>Book Now
+                            </a>
+                        }
+                        else if (!User.Identity?.IsAuthenticated == true) {
+                            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path"
+                               class="btn btn-accent w-100 btn-lg">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>Login to Book
+                            </a>
+                        }
+                        else {
+                            <p class="text-muted text-center">You are the owner of this workspace</p>
+                        }
+                    }
+
+                    <hr class="my-3"/>
+
+                    <h6>Contact Owner</h6>
+                    <p class="mb-1"><strong>@Model.OwnerName</strong></p>
+                    <p class="mb-1 small"><i class="bi bi-envelope"></i> @Model.OwnerEmail</p>
+                    <p class="mb-0 small"><i class="bi bi-telephone"></i> @Model.OwnerPhone</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Booking Modal -->
+<div class="modal fade" id="bookingModal" tabindex="-1" aria-labelledby="bookingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bookingModalLabel">Book @Model.Name</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="calendar"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a id="bookNowBtn" href="#" class="btn btn-accent disabled">Select a time slot</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/favorites.js"></script>
+    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css' rel='stylesheet'/>
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+    <style>
+        .rating-input {
+            display: flex;
+            flex-direction: row-reverse;
+            justify-content: flex-end;
+        }
+
+        .rating-input input {
+            display: none;
+        }
+
+        .rating-input label {
+            cursor: pointer;
+            font-size: 2rem;
+            color: #ddd;
+            transition: color 0.2s;
+        }
+
+        .rating-input label:hover,
+        .rating-input label:hover ~ label,
+        .rating-input input:checked ~ label {
+            color: #ffc107;
+        }
+    </style>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var calendarEl = document.getElementById('calendar');
+            var bookNowBtn = document.getElementById('bookNowBtn');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'timeGridWeek',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                },
+                events: '/Bookings/GetAvailability?workspaceId=@Model.WorkspaceId',
+                selectable: true,
+                selectMirror: true,
+                select: function (arg) {
+                    var priceId = @(Model.ServiceOffers.FirstOrDefault()?.Prices.FirstOrDefault()?.PriceId ?? 0);
+                    var url = `/Bookings/Create?priceId=${priceId}&workspaceId=@Model.WorkspaceId&start=${arg.start.toISOString()}&end=${arg.end.toISOString()}`;
+                    bookNowBtn.href = url;
+                    bookNowBtn.classList.remove('disabled');
+                    bookNowBtn.textContent = 'Book Selected Slot';
+                },
+                eventClick: function (arg) {
+                    alert('This time slot is already booked');
+                }
+            });
+
+            var bookingModal = document.getElementById('bookingModal');
+            bookingModal.addEventListener('shown.bs.modal', function () {
+                calendar.render();
+            });
+        });
+    </script>
+}
+

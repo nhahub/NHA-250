@@ -1,0 +1,80 @@
+@model PaymentViewModel
+@{
+    ViewData["Title"] = "Complete Your Booking";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-white border-bottom">
+                    <h4 class="mb-0"><i class="bi bi-credit-card me-2"></i>Payment</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-info">
+                        <h5>@Model.WorkspaceName</h5>
+                        <p class="mb-0">
+                            <strong>Booking:</strong> @Model.StartTime.ToString("MMM dd, yyyy hh:mm tt") - @Model.EndTime.ToString("hh:mm tt") (@Model.TotalHours hours)<br />
+                            <strong>Total Amount:</strong> <span class="fw-bold text-accent h5">$@Model.Amount.ToString("F2")</span>
+                        </p>
+                    </div>
+                    
+                    <form asp-action="Payment" method="post">
+                        <input type="hidden" asp-for="BookingId" />
+                        <input type="hidden" asp-for="Amount" />
+                        
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                        
+                        <div class="mb-3">
+                            <label asp-for="PaymentMethod" class="form-label"></label>
+                            <select asp-for="PaymentMethod" class="form-select">
+                                <option value="Card">Credit/Debit Card</option>
+                                <option value="PayPal">PayPal</option>
+                            </select>
+                        </div>
+                        
+                        <div class="border p-3 rounded bg-light">
+                            <h6 class="mb-3">Card Details (Test Mode)</h6>
+                            <div class="mb-3">
+                                <label asp-for="CardNumber" class="form-label"></label>
+                                <input asp-for="CardNumber" class="form-control" placeholder="4242 4242 4242 4242" />
+                                <span asp-validation-for="CardNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label asp-for="ExpiryMonth" class="form-label"></label>
+                                    <input asp-for="ExpiryMonth" type="number" class="form-control" placeholder="MM" />
+                                    <span asp-validation-for="ExpiryMonth" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label asp-for="ExpiryYear" class="form-label"></label>
+                                    <input asp-for="ExpiryYear" type="number" class="form-control" placeholder="YYYY" />
+                                    <span asp-validation-for="ExpiryYear" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label asp-for="CVV" class="form-label"></label>
+                                    <input asp-for="CVV" class="form-control" placeholder="123" />
+                                    <span asp-validation-for="CVV" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-accent btn-lg">
+                                <i class="bi bi-lock me-2"></i>Pay $@Model.Amount.ToString("F2")
+                            </button>
+                            <a asp-controller="Workspaces" asp-action="Details" asp-route-id="@ViewBag.WorkspaceId" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+

@@ -1,0 +1,135 @@
+@model CreateBookingViewModel
+@{
+    ViewData["Title"] = "Create Booking";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-white border-bottom">
+                    <h4 class="mb-0"><i class="bi bi-calendar-check me-2"></i>Book Workspace</h4>
+                </div>
+                <div class="card-body p-4">
+                    <div class="alert alert-info">
+                        <h5>@Model.WorkspaceName</h5>
+                        <p class="mb-0">
+                            <strong>Service:</strong> @Model.OfferName<br />
+                            <strong>Price:</strong> $@Model.PriceAmount.ToString("F2") per @Model.PriceType
+                        </p>
+                    </div>
+                    
+                    <form asp-action="Create" method="post">
+                        <input type="hidden" asp-for="PriceId" />
+                        <input type="hidden" asp-for="WorkspaceId" />
+                        <input type="hidden" asp-for="PriceAmount" />
+                        
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="StartTime" class="form-label"></label>
+                                <input asp-for="StartTime" type="datetime-local" class="form-control" />
+                                <span asp-validation-for="StartTime" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="EndTime" class="form-label"></label>
+                                <input asp-for="EndTime" type="datetime-local" class="form-control" />
+                                <span asp-validation-for="EndTime" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label asp-for="NumberOfPeople" class="form-label"></label>
+                            <input asp-for="NumberOfPeople" type="number" class="form-control" min="1" />
+                            <span asp-validation-for="NumberOfPeople" class="text-danger small"></span>
+                        </div>
+                        
+                        <!-- PRICE CALCULATION DISPLAY -->
+                        <div class="card bg-light mb-3">
+                            <div class="card-body">
+                                <h6 class="mb-2"><i class="bi bi-calculator me-2"></i>Price Breakdown</h6>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p class="mb-1"><small class="text-muted">Duration:</small></p>
+                                        <p class="h6 mb-0" id="totalHours">0 hours</p>
+                                    </div>
+                                    <div class="col-md-6 text-end">
+                                        <p class="mb-1"><small class="text-muted">Total Price:</small></p>
+                                        <p class="h5 text-accent mb-0" id="totalPrice">$0.00</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="calendar" class="mb-4"></div>
+                        
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-accent btn-lg">
+                                <i class="bi bi-check-circle me-2"></i>Confirm Booking
+                            </button>
+                            <a asp-controller="Workspaces" asp-action="Details" asp-route-id="@Model.WorkspaceId" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle me-2"></i>Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css' rel='stylesheet' />
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+    <script>
+        const pricePerUnit = @Model.PriceAmount;
+        
+        function calculateTotal() {
+            const startInput = document.querySelector('input[name="StartTime"]').value;
+            const endInput = document.querySelector('input[name="EndTime"]').value;
+            
+            if (!startInput || !endInput) return;
+            
+            const start = new Date(startInput);
+            const end = new Date(endInput);
+            const durationMs = end - start;
+            const hours = Math.ceil(durationMs / (1000 * 60 * 60));
+            const total = hours * pricePerUnit;
+            
+            document.getElementById('totalHours').textContent = hours + ' hour' + (hours !== 1 ? 's' : '');
+            document.getElementById('totalPrice').textContent = '$' + total.toFixed(2);
+        }
+        
+        document.querySelector('input[name="StartTime"]').addEventListener('change', calculateTotal);
+        document.querySelector('input[name="EndTime"]').addEventListener('change', calculateTotal);
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            calculateTotal(); // Initial calculation
+            
+            var calendarEl = document.getElementById('calendar');
+            var calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'timeGridWeek',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                },
+                events: '/Bookings/GetAvailability?workspaceId=@Model.WorkspaceId',
+                selectable: true,
+                selectMirror: true,
+                select: function(arg) {
+                    document.querySelector('[name="StartTime"]').value = arg.start.toISOString().slice(0, 16);
+                    document.querySelector('[name="EndTime"]').value = arg.end.toISOString().slice(0, 16);
+                    calculateTotal();
+                },
+                eventClick: function(arg) {
+                    alert('This time slot is already booked');
+                }
+            });
+            calendar.render();
+        });
+    </script>
+}
+
